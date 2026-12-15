@@ -164,3 +164,65 @@ frame metadata, block types and returned byte count. A nonexistent fixture targe
 must produce a tool error with no image or observation. Delete the receipt after
 inspection; like a frame descriptor, it can contain the fixture's window title.
 This probe verifies harness delivery/rendering, not model visual understanding.
+
+## OpenRouter decision probe
+
+`openrouter.mjs` is an optional caller for the
+[OpenRouter Decisions API](https://openrouter.ai/docs/guides/features/decisions).
+It accepts text and returns one named choice. It has no desktop controls and
+never reads a cu frame, session, transcript or clipboard. Normal cu commands
+make no requests to OpenRouter. Run the examples from the checkout root with a
+Node version supported by `package.json`.
+
+```sh
+node adapters/openrouter.mjs --help
+node adapters/openrouter.mjs models
+```
+
+The public catalog needs no key. It lists named routes advertising text input
+and a decisions endpoint, omitting rolling aliases and extraction-only entries.
+Prices are the raw catalog fields. A listing alone does not establish support for
+a particular question or eligibility under the caller's account policies.
+
+For authenticated calls, put the relative name of a `pass` entry on one line
+in `$XDG_CONFIG_HOME/cu/openrouter-pass` (default
+`~/.config/cu/openrouter-pass`). Only the entry name belongs in this file.
+The first decrypted line of the entry must be an OpenRouter API key. Unlock
+the store separately. The adapter asks `pass` without a shell or a PIN prompt.
+
+```sh
+node adapters/openrouter.mjs check
+```
+
+`check` queries the key endpoint without invoking a model. Both commands below
+send one question to the named model through OpenRouter and can incur charges.
+Use only material approved for that service. Each request sets `zdr: true`
+and `allow_fallbacks: false`. Provider or transport failure stops the request
+without a retry. A timeout or cancellation does not rule out billing.
+
+```sh
+node adapters/openrouter.mjs probe typesafe/jev-1.14
+node adapters/openrouter.mjs choose typesafe/jev-1.14 <<'JSON'
+{
+  "state": "The requested receipt is still pending.",
+  "instructions": "Choose the next step. Wait unless the receipt is ready.",
+  "criteria": {"open": "Ready to view", "wait": "Pending or unclear"}
+}
+JSON
+```
+
+`probe` uses a synthetic recording picker and exits nonzero on an incorrect
+choice. `choose` reads a JSON object from stdin. State and instructions must
+be nonempty strings. Give at least two choices with nonempty descriptions
+and names of 1–64 ASCII letters, digits, underscores or hyphens. Include a
+wait or abstain choice when no target may fit. Both stdin and the encoded
+request must fit in 64 KiB. A successful result names the requested and
+serving models, choice, confidence and usage. Missing confidence and cost
+are null. Refusals, unknown choices and unexpected serving models fail.
+
+Callers can import `openDecisionModel(id)` and await it once to resolve
+the public catalog and read the key. The returned async function accepts
+the same question and an optional `{ signal }` to cancel pending work. Discard
+the function on key or model changes. Bind each answer to the instruction
+and observation that produced it. Discard obsolete answers and verify
+the target before acting. A choice conveys no permission to send input.

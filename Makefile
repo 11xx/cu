@@ -62,6 +62,6 @@ node-modules:
 	npm ci --ignore-scripts && echo "$$digest" > $(NODE_STAMP)
 
 test-adapters: node-modules
-	node --test adapters/observation.test.mjs browser-extension/*.test.mjs
+	node --test adapters/*.test.mjs browser-extension/*.test.mjs
 
 check: test test-native test-adapters lint build
